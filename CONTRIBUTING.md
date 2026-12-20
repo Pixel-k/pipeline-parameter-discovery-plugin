@@ -12,9 +12,13 @@ The output is `target/pipeline-parameter-discovery.hpi`. For a separate installa
 
 This uses the packaged HPI plus the test dependency set, a temporary home and a loopback-only ephemeral port. It checks plugin activation, factory registration and bundled resources, then terminates that test process. Never point a production controller at the test home.
 
+## CI and security
+
+GitHub Actions runs Maven verification on Linux with Java 25 and Windows with Java 21. The Jenkins Security Scan runs separately. Check the code scanning results for the commit even when the security workflow succeeds. A completed analysis may still report findings. Keep the Jenkinsfile for the Jenkins project CI build after hosting.
+
 ## Regression testing
 
-Run the standard suite before submitting changes. The default build uses the development version from the POM. To reproduce the local candidate version, add `-Dchangelist=0.4.0`. No release credentials are needed. Use a trusted development host with Git on PATH.
+Run the standard suite before submitting changes. The default build uses the development version from the POM. To reproduce the local candidate version, add `-Dchangelist=0.4.1`. No release credentials are needed. Use a trusted development host with Git on PATH.
 
 The default suite exercises a small folder using SCM API test fixtures. Scale it up with
 

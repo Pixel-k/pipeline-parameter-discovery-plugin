@@ -36,4 +36,4 @@ jobs:
           java-version: ${{ matrix.java }}
           cache: maven
       - name: Build and run Jenkins harness tests
-        run: mvn -s settings.xml -B -ntp clean verify
+        run: mvn -s settings.xml -B -ntp -e clean verify

@@ -156,8 +156,12 @@ public class FolderTest {
             try (var user = j.createWebClient()
                     .withThrowExceptionOnFailingStatusCode(false)
                     .login("reviewer")) {
-                var preview = j.submit(
-                        user.goTo(job.getUrl() + "parameter-discovery/").getFormByName("preview"));
+                var page = user.goTo(job.getUrl() + "parameter-discovery/");
+                assertEquals(200, page.getWebResponse().getStatusCode());
+                assertEquals(1, files.reads, "Opening the review page must not read the Jenkinsfile");
+                assertFalse(page.asNormalizedText().contains("pending-default"));
+                var preview = j.submit(page.getFormByName("preview"));
+                assertEquals(2, files.reads);
                 assertTrue(preview.asNormalizedText().contains("pending-default"));
                 files.onRead =
                         () -> j.jenkins.setAuthorizationStrategy(new org.jvnet.hudson.test.MockAuthorizationStrategy()

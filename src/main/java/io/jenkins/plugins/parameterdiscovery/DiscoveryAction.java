@@ -6,6 +6,8 @@ import hudson.model.ChoiceParameterDefinition;
 import hudson.model.Item;
 import hudson.model.ParameterDefinition;
 import hudson.model.StringParameterDefinition;
+import hudson.security.ACL;
+import hudson.security.AccessControlled;
 import jakarta.servlet.ServletException;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -19,7 +21,7 @@ import org.kohsuke.stapler.StaplerRequest2;
 import org.kohsuke.stapler.StaplerResponse2;
 import org.kohsuke.stapler.interceptor.RequirePOST;
 
-public final class DiscoveryAction implements Action {
+public final class DiscoveryAction implements Action, AccessControlled {
     private final WorkflowJob job;
 
     DiscoveryAction(WorkflowJob job) {
@@ -38,7 +40,7 @@ public final class DiscoveryAction implements Action {
 
     @Override
     public String getIconFileName() {
-        return folder().hasPermission(Item.CONFIGURE) ? "symbol-parameters" : null;
+        return hasPermission(Item.CONFIGURE) ? "symbol-parameters" : null;
     }
 
     private WorkflowMultiBranchProject folder() {
@@ -49,14 +51,15 @@ public final class DiscoveryAction implements Action {
         return job;
     }
 
-    public void doIndex(StaplerRequest2 req, StaplerResponse2 rsp) throws IOException, ServletException {
-        folder().checkPermission(Item.CONFIGURE);
-        req.getView(this, "review.jelly").forward(req, rsp);
+    /** The review page is authorized against the multibranch folder, not the individual branch. */
+    @Override
+    public ACL getACL() {
+        return folder().getACL();
     }
 
     @RequirePOST
     public void doPreview(StaplerRequest2 req, StaplerResponse2 rsp) throws IOException, ServletException {
-        folder().checkPermission(Item.CONFIGURE);
+        checkPermission(Item.CONFIGURE);
         Discovery.Plan plan = inspect(req, rsp);
         if (plan == null) return;
         req.setAttribute("reviewMessage", plan.message());
@@ -66,7 +69,7 @@ public final class DiscoveryAction implements Action {
                 "reviewRevision",
                 plan.snapshot() == null ? "" : plan.snapshot().revision().toString());
         if (plan.changed()) req.setAttribute("reviewToken", reviewToken(plan));
-        req.getView(this, "review.jelly").forward(req, rsp);
+        req.getView(this, "index.jelly").forward(req, rsp);
     }
 
     public record ReviewRow(String change, ParameterDefinition field) {
@@ -118,7 +121,7 @@ public final class DiscoveryAction implements Action {
             problem(req, rsp, 503, "Unable to read a trusted Jenkinsfile. Check SCM and rescan.");
             return null;
         }
-        folder().checkPermission(Item.CONFIGURE);
+        checkPermission(Item.CONFIGURE);
         if (plan == null) {
             problem(req, rsp, 409, "Another configuration owns this job's parameters.");
         } else if (plan.snapshot() != null && !plan.snapshot().current(job)) {
@@ -131,7 +134,7 @@ public final class DiscoveryAction implements Action {
 
     @RequirePOST
     public void doRefresh(StaplerRequest2 req, StaplerResponse2 rsp) throws IOException, ServletException {
-        folder().checkPermission(Item.CONFIGURE);
+        checkPermission(Item.CONFIGURE);
         Discovery.Plan plan = inspect(req, rsp);
         if (plan == null) return;
         if (!plan.changed() || !reviewToken(plan).equals(req.getParameter("reviewToken")) || !plan.apply(job)) {
