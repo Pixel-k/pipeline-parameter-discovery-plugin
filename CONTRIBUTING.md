@@ -16,9 +16,17 @@ This uses the packaged HPI plus the test dependency set, a temporary home and a 
 
 GitHub Actions runs Maven verification on Linux with Java 25 and Windows with Java 21. The Jenkins Security Scan runs separately. Check the code scanning results for the commit even when the security workflow succeeds. A completed analysis may still report findings. Keep the Jenkinsfile for the Jenkins project CI build after hosting.
 
+## Branch API integration
+
+The [factory contract](https://github.com/jenkinsci/branch-api-plugin/blob/9e7bc926d97b9cfd15a9e0b9735fb1b99affe3a4/src/main/java/jenkins/branch/BranchProjectFactory.java#L212-L221) requires decoration to update memory only. Run the standard decorators first so a parameter property they install takes precedence. Branch API [decorates a new job before it schedules a build](https://github.com/jenkinsci/branch-api-plugin/blob/9e7bc926d97b9cfd15a9e0b9735fb1b99affe3a4/src/main/java/jenkins/branch/MultiBranchProject.java#L2136-L2152). It owns persistence during indexing. The explicit preview and apply flow runs outside indexing, so apply commits its own change.
+
+The decorator receives a job without the observer's revision argument. The [last-seen revision is recorded after scheduling](https://github.com/jenkinsci/branch-api-plugin/blob/9e7bc926d97b9cfd15a9e0b9735fb1b99affe3a4/src/main/java/jenkins/branch/MultiBranchProject.java#L2298-L2316). Substituting that value for a live lookup could install defaults from the previous commit. Count tip lookups separately from file reads when evaluating performance. A provider may see further requests when [Pipeline starts](https://github.com/jenkinsci/workflow-multibranch-plugin/blob/c78701c85937b75415137861f206bc4f692c77d3/src/main/java/org/jenkinsci/plugins/workflow/multibranch/SCMBinder.java#L104-L109).
+
+Keep parameter discovery independent of triggering. [JENKINS-41929](https://github.com/jenkinsci/pipeline-model-definition-plugin/issues/978) covers the first form. The [initial-trigger hosting discussion](https://github.com/jenkins-infra/repository-permissions-updater/issues/3551#issuecomment-1750578563) also discusses tag scheduling, a separate concern. Discovery only reads a literal subset of Declarative. Leave [runtime reconciliation](https://github.com/jenkinsci/pipeline-model-definition-plugin/blob/df475b647bd88666a4d58a6dbc1f6e51b469d243/pipeline-model-definition/src/main/groovy/org/jenkinsci/plugins/pipeline/modeldefinition/Utils.groovy#L638-L690) to Declarative and preserve any replacement property.
+
 ## Regression testing
 
-Run the standard suite before submitting changes. The default build uses the development version from the POM. To reproduce the local candidate version, add `-Dchangelist=0.4.1`. No release credentials are needed. Use a trusted development host with Git on PATH.
+Run the standard suite before submitting changes. The default build uses the development version from the POM. To reproduce the local candidate version, add `-Dchangelist=0.4.2`. No release credentials are needed. Use a trusted development host with Git on PATH.
 
 The default suite exercises a small folder using SCM API test fixtures. Scale it up with
 

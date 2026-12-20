@@ -127,6 +127,36 @@ public class FolderTest {
     }
 
     @Test
+    void retainedOrphanLosesTheFormOnDiskAndRecoversWhenReopened(JenkinsRule j) throws Exception {
+        try (var repo = MockSCMController.create()) {
+            setup(j, repo);
+            folder.setOrphanedItemStrategy(
+                    new com.cloudbees.hudson.plugins.folder.computed.DefaultOrphanedItemStrategy(false, "", ""));
+            repo.createBranch("demo", "team/release");
+            put(repo, "team/release", "first");
+            scan(1);
+            var job = folder.getItem("team%2Frelease");
+            var id = job.getProperty(DiscoveredParameters.class).getFormId();
+            assertTrue(job.getConfigFile().asString().contains(id));
+            repo.deleteBranch("demo", "team/release");
+            scan(1);
+            assertFalse(job.isBuildable());
+            assertNull(job.getProperty(ParametersDefinitionProperty.class));
+            assertFalse(job.getConfigFile().asString().contains(id));
+            repo.createBranch("demo", "team/release");
+            put(repo, "team/release", "reopened");
+            scan(1);
+            assertTrue(job.isBuildable());
+            assertEquals(
+                    "reopened",
+                    job.getProperty(DiscoveredParameters.class)
+                            .getParameterDefinition("TARGET")
+                            .getDefaultParameterValue()
+                            .getValue());
+        }
+    }
+
+    @Test
     void aTrustChangeDuringTheReadPreventsPublishingTheForm(JenkinsRule j) throws Exception {
         try (var repo = MockSCMController.create()) {
             setup(j, repo);

@@ -24,10 +24,10 @@ import org.jenkinsci.plugins.workflow.support.concurrent.Timeout;
 final class Discovery {
     private Discovery() {}
 
-    static void refresh(WorkflowJob job) {
+    static void decorate(WorkflowJob job) {
         try {
             var plan = inspect(job);
-            if (plan != null) plan.apply(job);
+            if (plan != null) plan.apply(job, Save.BY_BRANCH_API);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         } catch (IOException | RuntimeException e) {
@@ -89,13 +89,18 @@ final class Discovery {
         }
     }
 
+    enum Save {
+        BY_BRANCH_API,
+        IMMEDIATE
+    }
+
     record Plan(
             DiscoveredParameters previous, Snapshot snapshot, List<ParameterDefinition> definitions, String message) {
         boolean changed() {
             return previous == null ? !definitions.isEmpty() : !previous.matches(snapshot);
         }
 
-        boolean apply(WorkflowJob job) throws IOException {
+        boolean apply(WorkflowJob job, Save save) throws IOException {
             if (!changed()) return true;
             synchronized (job) {
                 if (previous != job.getProperty(hudson.model.ParametersDefinitionProperty.class)) return false;
@@ -103,7 +108,8 @@ final class Discovery {
                 try (var change = new hudson.BulkChange(job)) {
                     if (previous != null) job.removeProperty(previous);
                     if (!definitions.isEmpty()) job.addProperty(new DiscoveredParameters(snapshot, definitions));
-                    change.commit();
+                    // BranchProjectFactory.decorate must only update memory. Branch API saves the job.
+                    if (save == Save.IMMEDIATE) change.commit();
                 }
             }
             return true;

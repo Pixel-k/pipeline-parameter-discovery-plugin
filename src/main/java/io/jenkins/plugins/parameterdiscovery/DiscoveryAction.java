@@ -137,7 +137,9 @@ public final class DiscoveryAction implements Action, AccessControlled {
         checkPermission(Item.CONFIGURE);
         Discovery.Plan plan = inspect(req, rsp);
         if (plan == null) return;
-        if (!plan.changed() || !reviewToken(plan).equals(req.getParameter("reviewToken")) || !plan.apply(job)) {
+        if (!plan.changed()
+                || !reviewToken(plan).equals(req.getParameter("reviewToken"))
+                || !plan.apply(job, Discovery.Save.IMMEDIATE)) {
             problem(req, rsp, 409, "The preview changed. Review the parameters again.");
             return;
         }

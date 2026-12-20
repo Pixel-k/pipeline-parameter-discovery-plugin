@@ -53,7 +53,7 @@ public final class DiscoveryFactory extends WorkflowBranchProjectFactory {
     @Override
     public WorkflowJob decorate(WorkflowJob job) {
         super.decorate(job);
-        Discovery.refresh(job);
+        Discovery.decorate(job);
         return job;
     }
 

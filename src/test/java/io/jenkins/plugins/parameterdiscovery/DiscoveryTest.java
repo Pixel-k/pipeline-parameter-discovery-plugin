@@ -157,6 +157,38 @@ class DiscoveryTest {
     }
 
     @Test
+    void decorationChangesMemoryOnlyAndIndexingPersistsTheForm(JenkinsRule j) throws Exception {
+        var job = setup(j);
+        var config = job.getConfigFile();
+        String before = config.asString();
+        commit(FORM.replace("TARGET", "REGION"));
+        parent.getProjectFactory().decorate(job);
+        var updated = job.getProperty(DiscoveredParameters.class);
+        assertNotNull(updated.getParameterDefinition("REGION"));
+        assertTrue(before.equals(config.asString()), "Branch API owns the save after decoration");
+        index();
+        assertTrue(config.asString().contains(updated.getFormId()));
+        assertNull(job.getLastBuild());
+    }
+
+    @Test
+    void declarativeTracksRenamedAndRemovedFieldsAcrossBuilds(JenkinsRule j) throws Exception {
+        var job = setup(j);
+        j.assertLogContains("Submitted staging true blue Ready", j.buildAndAssertSuccess(job));
+        commit(FORM.replace("TARGET", "REGION").replace("staging", "east"));
+        index();
+        j.assertLogContains("Submitted east true blue Ready", j.buildAndAssertSuccess(job));
+        assertEquals(
+                List.of("REGION", "VERIFY", "COLOR", "NOTES"),
+                job.getProperty(DiscoveredParameters.class).getParameterDefinitionNames());
+        commit("pipeline { agent none; stages { stage('Check') { steps { echo 'done' } } } }");
+        index();
+        assertNull(job.getProperty(ParametersDefinitionProperty.class));
+        j.buildAndAssertSuccess(job);
+        assertNull(job.getProperty(ParametersDefinitionProperty.class));
+    }
+
+    @Test
     void rescansCacheByRevisionAndRetireOnlyOwnedDefinitions(JenkinsRule j) throws Exception {
         WorkflowJob job = setup(j);
         var initial = job.getProperty(DiscoveredParameters.class);
@@ -219,6 +251,9 @@ class DiscoveryTest {
             assertTrue(preview.asNormalizedText().contains("latest"));
             j.submit(preview.getFormByName("refresh"));
             assertNotNull(job.getProperty(ParametersDefinitionProperty.class).getParameterDefinition("REGION"));
+            assertTrue(job.getConfigFile()
+                    .asString()
+                    .contains(job.getProperty(DiscoveredParameters.class).getFormId()));
             assertNull(job.getLastBuild());
         }
     }
