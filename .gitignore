@@ -1,0 +1,11 @@
+/target/
+.classpath
+.project
+.settings/
+.idea/
+*.iml
+*.hpi
+*.jpi
+.DS_Store
+/work/
+__pycache__/

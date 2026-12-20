@@ -1,0 +1,48 @@
+<?jelly escape-by-default='true'?>
+<j:jelly xmlns:j="jelly:core" xmlns:st="jelly:stapler" xmlns:l="/lib/layout" xmlns:f="/lib/form">
+  <st:contentType value="text/html;charset=UTF-8"/>
+  <l:layout title="Jenkinsfile parameters">
+    <st:include page="sidepanel.jelly" it="${it.job}"/>
+    <l:main-panel>
+      <h1>Jenkinsfile parameters</h1>
+      <p>Read the current branch without starting a build. Existing parameters from other sources are preserved.</p>
+      <f:form method="post" name="preview" action="${rootURL}/${it.job.url}parameter-discovery/preview">
+        <f:submit value="Preview parameters"/>
+      </f:form>
+      <j:if test="${reviewMessage != null}">
+        <h2>Proposed parameters</h2>
+        <p>${reviewMessage}</p>
+        <p><code>${reviewRevision}</code></p>
+        <j:if test="${!empty(reviewRows)}">
+          <table class="jenkins-table">
+            <thead><tr><th>Name</th><th>Change</th><th>Type</th><th>Default</th><th>Details</th></tr></thead>
+            <tbody><j:forEach var="row" items="${reviewRows}">
+              <j:set var="p" value="${row.field()}"/>
+              <tr>
+                <td><strong>${p.name}</strong></td>
+                <td>${row.change()}</td>
+                <td>${p.descriptor.displayName}</td>
+                <td><pre><code>${p.defaultParameterValue.value}</code></pre></td>
+                <td>
+                  <j:if test="${!empty(p.description)}"><div>${p.description}</div></j:if>
+                  <j:if test="${row.trimmed()}"><div>Trim whitespace</div></j:if>
+                  <j:if test="${!empty(row.choices())}">
+                    <div>Choices</div>
+                    <ol><j:forEach var="option" items="${row.choices()}"><li><code>${option}</code></li></j:forEach></ol>
+                  </j:if>
+                </td>
+              </tr>
+            </j:forEach></tbody>
+          </table>
+        </j:if>
+        <j:if test="${reviewToken != null}">
+          <j:if test="${removeForm}"><p>Applying this preview removes the previously discovered form.</p></j:if>
+          <f:form method="post" name="refresh" action="${rootURL}/${it.job.url}parameter-discovery/refresh">
+            <input type="hidden" name="reviewToken" value="${reviewToken}"/>
+            <f:submit value="Apply to job"/>
+          </f:form>
+        </j:if>
+      </j:if>
+    </l:main-panel>
+  </l:layout>
+</j:jelly>

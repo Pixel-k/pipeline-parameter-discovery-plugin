@@ -1,0 +1,19 @@
+<?jelly escape-by-default='true'?>
+<j:jelly xmlns:j="jelly:core" xmlns:st="jelly:stapler" xmlns:f="/lib/form" xmlns:l="/lib/layout">
+  <p>Discovered from <code>${it.path}</code> at <code>${it.revisionLabel}</code>.</p>
+  <f:form method="post" action="${rootURL}/${it.job.url}parameter-discovery/submit" name="parameters" class="jenkins-form">
+    <input type="hidden" name="discoveryForm" value="${it.formId}"/>
+    <j:forEach var="definition" items="${it.parameterDefinitions}">
+      <j:set var="escapeEntryTitleAndDescription" value="true"/>
+      <st:include it="${definition}" page="${definition.descriptor.valuePage}"/>
+    </j:forEach>
+    <f:bottomButtonBar>
+      <input type="hidden" name="statusCode" value="303"/>
+      <input type="hidden" name="redirectTo" value="../"/>
+      <button type="submit" class="jenkins-button jenkins-button--primary jenkins-!-build-color">
+        <l:icon src="symbol-play"/> ${it.buildButtonText}
+      </button>
+      <a href="./" class="jenkins-button">Cancel</a>
+    </f:bottomButtonBar>
+  </f:form>
+</j:jelly>

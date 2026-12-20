@@ -1,0 +1,15 @@
+<?jelly escape-by-default='true'?>
+<j:jelly xmlns:j="jelly:core" xmlns:st="jelly:stapler" xmlns:l="/lib/layout">
+  <st:contentType value="text/html;charset=UTF-8"/>
+  <l:layout title="Jenkinsfile parameters">
+    <st:include page="sidepanel.jelly" it="${it.job}"/>
+    <l:main-panel>
+      <h1>Jenkinsfile parameters</h1>
+      <p role="alert">${problemMessage}</p>
+      <a class="jenkins-button" href="${rootURL}/${it.job.url}">Back to job</a>
+      <j:if test="${it.iconFileName != null}">
+        <a class="jenkins-button jenkins-button--primary" href="${rootURL}/${it.job.url}parameter-discovery/">Review parameters</a>
+      </j:if>
+    </l:main-panel>
+  </l:layout>
+</j:jelly>

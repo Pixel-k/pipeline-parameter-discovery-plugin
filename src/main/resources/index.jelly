@@ -1,0 +1,5 @@
+<?jelly escape-by-default='true'?>
+<div>
+  Discovers literal string, boolean, text and choice parameters from trusted Declarative Jenkinsfiles
+  during multibranch indexing. Select the discovery mode in Build Configuration, then review trusted branches.
+</div>

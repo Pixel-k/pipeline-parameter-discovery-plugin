@@ -1,0 +1,7 @@
+<settings xmlns="http://maven.apache.org/SETTINGS/1.0.0">
+  <profiles><profile><id>jenkins-build</id>
+    <repositories><repository><id>repo.jenkins-ci.org</id><url>https://repo.jenkins-ci.org/public/</url></repository></repositories>
+    <pluginRepositories><pluginRepository><id>repo.jenkins-ci.org</id><url>https://repo.jenkins-ci.org/public/</url></pluginRepository></pluginRepositories>
+  </profile></profiles>
+  <activeProfiles><activeProfile>jenkins-build</activeProfile></activeProfiles>
+</settings>

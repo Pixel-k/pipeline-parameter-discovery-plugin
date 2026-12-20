@@ -1,0 +1,16 @@
+pipeline {
+    agent none
+    parameters {
+        string(name: 'TARGET', defaultValue: 'staging', description: 'Demo destination', trim: true)
+        booleanParam(name: 'VERIFY', defaultValue: true, description: 'Include verification')
+        choice(name: 'COLOR', choices: ['blue', 'green'], description: 'Deployment slot')
+        text(name: 'NOTES', defaultValue: 'Ready', description: 'Release notes')
+    }
+    stages {
+        stage('Preview') {
+            steps {
+                echo "Demo target ${params.TARGET}, slot ${params.COLOR}, verify ${params.VERIFY}"
+            }
+        }
+    }
+}
