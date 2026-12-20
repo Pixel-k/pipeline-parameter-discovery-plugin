@@ -157,6 +157,28 @@ class DiscoveryTest {
     }
 
     @Test
+    void runtimeJobPropertyReplacementWinsOnNextScan(JenkinsRule j) throws Exception {
+        var job = setup(j);
+        commit(FORM.replace(
+                "steps { echo",
+                "steps { script { properties([parameters([string(name: 'RUNTIME', defaultValue: 'owned')])]) }; echo"));
+        index();
+        var generatedId = job.getProperty(DiscoveredParameters.class).getFormId();
+        j.buildAndAssertSuccess(job);
+        assertNull(job.getProperty(DiscoveredParameters.class));
+        assertFalse(job.getConfigFile().asString().contains(generatedId));
+        assertEquals(
+                List.of("RUNTIME"),
+                job.getProperty(ParametersDefinitionProperty.class).getParameterDefinitionNames());
+        commit(FORM.replace("TARGET", "REGION"));
+        index();
+        assertNull(job.getProperty(DiscoveredParameters.class));
+        assertEquals(
+                List.of("RUNTIME"),
+                job.getProperty(ParametersDefinitionProperty.class).getParameterDefinitionNames());
+    }
+
+    @Test
     void decorationChangesMemoryOnlyAndIndexingPersistsTheForm(JenkinsRule j) throws Exception {
         var job = setup(j);
         var config = job.getConfigFile();

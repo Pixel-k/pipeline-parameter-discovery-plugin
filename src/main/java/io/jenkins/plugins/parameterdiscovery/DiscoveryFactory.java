@@ -65,7 +65,7 @@ public final class DiscoveryFactory extends WorkflowBranchProjectFactory {
         }
     }
 
-    /** Once a standard factory resumes saving a branch, remove only this plugin's generated form. */
+    /** Yield to another factory or an explicitly installed runtime form on the same save. */
     @Extension
     public static final class Cleanup extends SaveableListener {
         @Override
@@ -73,7 +73,8 @@ public final class DiscoveryFactory extends WorkflowBranchProjectFactory {
             if (object instanceof WorkflowJob job
                     && job.getProperty(DiscoveredParameters.class) != null
                     && job.getParent() instanceof WorkflowMultiBranchProject folder
-                    && !(folder.getProjectFactory() instanceof DiscoveryFactory)) {
+                    && (!(folder.getProjectFactory() instanceof DiscoveryFactory)
+                            || DiscoveredParameters.hasExternalForm(job))) {
                 try {
                     job.removeProperty(DiscoveredParameters.class);
                 } catch (IOException e) {

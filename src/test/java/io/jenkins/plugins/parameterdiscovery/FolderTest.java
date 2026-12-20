@@ -127,6 +127,33 @@ public class FolderTest {
     }
 
     @Test
+    void discoveryYieldsWhenAnotherWriterChangesTheFormDuringARead(JenkinsRule j) throws Exception {
+        try (var repo = MockSCMController.create()) {
+            setup(j, repo);
+            put(repo, "master", "before");
+            scan(1);
+            var job = folder.getItem("master");
+            var external = new ParametersDefinitionProperty(new hudson.model.StringParameterDefinition("EXTERNAL"));
+            files.onRead = () -> {
+                try {
+                    job.removeProperty(ParametersDefinitionProperty.class);
+                    job.addProperty(external);
+                } catch (java.io.IOException ex) {
+                    throw new AssertionError(ex);
+                }
+            };
+            put(repo, "master", "after");
+            scan(1);
+            assertSame(external, job.getProperty(ParametersDefinitionProperty.class));
+            assertNull(job.getProperty(DiscoveredParameters.class));
+            scan(1);
+            assertEquals(2, files.reads);
+            assertSame(external, job.getProperty(ParametersDefinitionProperty.class));
+            assertTrue(job.getConfigFile().asString().contains("EXTERNAL"));
+        }
+    }
+
+    @Test
     void retainedOrphanLosesTheFormOnDiskAndRecoversWhenReopened(JenkinsRule j) throws Exception {
         try (var repo = MockSCMController.create()) {
             setup(j, repo);

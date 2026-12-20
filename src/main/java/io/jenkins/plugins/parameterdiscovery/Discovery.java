@@ -63,9 +63,8 @@ final class Discovery {
     }
 
     private static Plan plan(WorkflowJob job) throws IOException, InterruptedException {
-        var old = job.getProperty(hudson.model.ParametersDefinitionProperty.class);
-        if (old != null && !(old instanceof DiscoveredParameters)) return null;
-        var previous = (DiscoveredParameters) old;
+        if (DiscoveredParameters.hasExternalForm(job)) return null;
+        var previous = job.getProperty(DiscoveredParameters.class);
         Snapshot snapshot = resolveTip(job);
         if (snapshot == null)
             return new Plan(
@@ -103,7 +102,8 @@ final class Discovery {
         boolean apply(WorkflowJob job, Save save) throws IOException {
             if (!changed()) return true;
             synchronized (job) {
-                if (previous != job.getProperty(hudson.model.ParametersDefinitionProperty.class)) return false;
+                if (previous != job.getProperty(DiscoveredParameters.class)
+                        || DiscoveredParameters.hasExternalForm(job)) return false;
                 if (snapshot != null && !snapshot.current(job)) return false;
                 try (var change = new hudson.BulkChange(job)) {
                     if (previous != null) job.removeProperty(previous);

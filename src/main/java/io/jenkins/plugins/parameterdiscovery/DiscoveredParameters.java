@@ -50,6 +50,16 @@ public final class DiscoveredParameters extends ParametersDefinitionProperty {
         return path;
     }
 
+    // The Pipeline properties step can append a second property. A class lookup only returns the first.
+    static boolean hasExternalForm(WorkflowJob job) {
+        for (var property : job.getAllProperties()) {
+            if (property instanceof ParametersDefinitionProperty && !(property instanceof DiscoveredParameters)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     @Override
     public void _doBuild(StaplerRequest2 req, StaplerResponse2 rsp, TimeDuration delay)
             throws IOException, ServletException {
@@ -79,7 +89,8 @@ public final class DiscoveredParameters extends ParametersDefinitionProperty {
         try {
             if (matchingForm
                     && matches(Discovery.resolve(job))
-                    && job.getProperty(ParametersDefinitionProperty.class) == this) return true;
+                    && job.getProperty(DiscoveredParameters.class) == this
+                    && !hasExternalForm(job)) return true;
         } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();
             status = 503;
